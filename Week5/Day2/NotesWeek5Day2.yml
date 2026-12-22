@@ -1,0 +1,219 @@
+
+📑 Agenda for Week 5 Day 2: Advanced Data Parameterization using CSV, ENV and Test annotation in Playwright.
+🎯 [ Focus:Advanced Data Parameterization and Annotations in playwright ]
+
+📆 Date: 22 December [Tuesday]  
+
+🕝 Session Highlights
+
+⿡ Recap
+* Quick review of key learnings from previous sessions. 
+
+1. *Reading CSV Files*  
+* Importing and parsing CSV test data.   
+* Best practices for maintaining test data files.
+
+2. *Reading ENV Files*  
+* Importing and parsing ENV test data.   
+* Best practices for maintaining test data files.
+
+: BREAK 
+#BREAKOUT SESSION FOR .ENV HANDSON
+
+----------------------------------------------------------------------------
+
+Notes :
+-------
+
+# Data Parameterization with ENV
+---
+### **Definition**
+
+A .env file (short for environment file) is a simple text file used to store environment variables in the form of key-value pairs.
+
+It is commonly used in projects to separate configuration data (like URLs, API keys, database credentials, secrets) from the actual application code.
+
+#What is dotenv?
+
+dotenv is an npm package that helps us load environment-specific configuration values from a .env file into Node.js's process.env object.
+
+In simple terms:
+- .env file: Stores configuration values.
+- dotenv: Reads the configuration file.
+- process.env: Makes those values accessible inside our TypeScript code.
+
+
+#Usage
+1. Sample ENV (config.env):
+
+APP_URL=https://example.com
+USERNAME=demoUser
+PASSWORD=securePass123
+
+
+Step 1:
+Install dotenv : command - npm install dotenv.
+Step 2:
+Create a .env file under Data folder.
+Step 3:
+Create a .spec.ts and import data from env file similar to the sample script. 
+Step 4:
+Use the imported data in your test cases for validation.
+Step 5:
+Run the test to see data-driven testing in action.
+
+If you need to set environment in the config file follow below steps:
+
+1. Open 2 config files fpr qa and prod seperately
+2. Paste the import script in the playwright.qa.config.ts 
+
+import dotenv from 'dotenv';
+import path from 'path';
+dotenv.config({ path: 'Data/qa.env' });
+
+3. Also Paste the import script in the playwright.prod.config.ts 
+
+import dotenv from 'dotenv';
+import path from 'path';
+dotenv.config({ path: 'Data/prod.env' });
+
+4. Now execute the 03-learntoReadENV.spec.ts with the below command in the terminal
+
+--> For qa environment
+npx playwright test 03-learntoReadENV.spec.ts --config=playwright.qa.config.ts 
+
+--> For prod environment
+npx playwright test 03-learntoReadENV.spec.ts --config=playwright.prod.config.ts 
+
+Note you can also set this commands in package.json like below
+
+"scripts": {
+    "test:qa": "npx playwright test 03-learntoReadENV.spec.ts --config=playwright.qa.config.ts",
+    "test:prod": "npx playwright test 03-learntoReadENV.spec.ts --config=playwright.prod.config.ts"
+
+  }
+
+  and excute the same with terminal commands like 
+
+  npm run "test:qa"
+  npm run "test:prod"
+
+-----------------------------------------------------------------------------------
+
+Using for loop in .env file :
+
+import test from "@playwright/test";
+import dotenv from "dotenv";
+
+const environments = ["qa", "uat", "prod"];
+
+for (const env of environments) {
+
+    const result = dotenv.config({
+        path: `Data/${env}.env`,
+        override: true
+    });
+
+    if (result.error) {
+        throw result.error;
+    }
+
+    const { BaseUrl, LF_Username, LF_Password } = process.env;
+
+    if (!BaseUrl || !LF_Username || !LF_Password) {
+        throw new Error(`Missing configuration for ${env}`);
+    }
+
+    test(`Login test in ${env}`, async ({ page }) => {
+
+        await page.goto(BaseUrl);
+
+        await page.locator("#username").fill(LF_Username);
+        await page.locator("#password").fill(LF_Password);
+
+        await page.locator(".decorativeSubmit").click();
+
+    });
+}
+
+--------------------------------------------------------------------------------------
+
+Dynamically switch environments in GitHub Actions pipeline
+
+Now imagine our Playwright project is integrated with GitHub Actions.
+
+Instead of manually opening the terminal and selecting QA or UAT, we can configure the pipeline to accept the environment name.
+
+name: Playwright Environment Execution
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Select Environment
+        required: true
+        type: choice
+        options:
+          - qa
+          - uat
+          - prod
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Execute Playwright Tests
+        run: npx playwright test
+        env:
+          envFile: ${{ inputs.environment }}
+*****************************************************************************************************
+# Why process compliation error?
+
+We know that process is a Node.js global object. It provides information about the currently running Node.js process, including environment variables.
+
+But remember, we are writing our code in TypeScript.
+
+TypeScript performs static type checking before execution. It needs to know what process is, what properties it contains and what operations we can perform on it.
+
+In this case, TypeScript is unable to recognise process because the Node.js type definitions are not available to the TypeScript compiler in this context."
+
+Why does this happen?
+There are two different things involved:
+
+Node.js	Provides the actual process object during execution
+TypeScript	Needs type definitions to understand process during compilation
+
+Hence we add:
+/// <reference types="node" />
+
+- /// – Indicates a TypeScript triple-slash directive.
+- reference – Tells TypeScript to reference additional declarations.
+- types="node" – Tells TypeScript to include Node.js type definitions.
+
+-------------------------------------------------------------------------
+
+Classroom activity pick the url, username and password and print it in the text fields to ensure ENV data parameterization is done for qa and prod environment :
+
+- CReate a qa.env file and prod.env file 
+- Write a script that works on each of these environment by switching it through the terminal for the below salesforce application :
+
+Salesforce url1 : https://orgfarm-46a0182118-dev-ed.develop.my.salesforce.com/
+username1 : ravindranr.work.227567bcea94@agentforce.com
+password1: Ravitestleaf@1234
+
+
+Salesforce url : 
+username2 : 
+password2: 
