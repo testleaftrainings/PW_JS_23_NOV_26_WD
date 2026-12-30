@@ -1,0 +1,202 @@
+📑 Agenda for Week6 Day3 - 
+
+Recap
+Abstraction
+Interface
+Breakout
+Wrapper Methods
+- Abstract Wrapper Class
+- Reusable Playwright methods
+- Centralizing common actions
+
+Abstraction:
+------------
+
+Abstraction means hiding implementation details and showing only essential functionality
+
+Reduce complexity
+Improves maintainability
+
+Ex: we use click and fill methods in the Automation Script
+  Abstraction is achieved by hiding locators and low-level implementation inside classes
+  (abstract/base classes) and exposing only business-level methods like login(), search().
+
+
+
+Abstraction-> contains interface, abstract class, concrete/normal class
+
+Interface -> fully abstract method -> we cannot have implemented methods
+interface can only extend another interface
+
+abstract class -> partial implementation-> contains both implemented and unimplemented methods
+0 to 100% abstract method
+we cannot create object for the abstract class
+we use abstract keyword followed by abstract class and abstract methods
+abstract class can extend another abstrace class
+abstract class can implement interface
+ 
+ EX:
+
+abstract class BasePage {
+    abstract login(user: string, pass: string): void;
+}
+
+class LoginPage extends BasePage {
+
+    login(user: string, pass: string): void {
+        console.log("Fill username");
+        console.log("Fill password");
+        console.log("Click login");
+    }
+}
+
+let page = new LoginPage();
+page.login("admin", "123");
+
+
+
+Classroom Activity 1:
+
+create abstract class 
+fill() -> implement
+clear()->implement
+locator()-> unimplement
+frame() -> unimplement
+
+create another concrete class 
+-> implement methods
+-> create object and call the methods
+
+Interface:
+----------
+
+Interface is a contract that defines the structure of methods and properties, and its implementation
+is provided by the class that implements it.
+
+Ex: interface Login {
+    login(): void;
+}
+
+class User implements Login {
+    login() {
+        console.log("Login successful");
+    }
+}
+
+let obj = new User();
+obj.login();
+
+>> Difference between Abstract and Interface:
+
+
+| Feature         | Abstract Class                           | Interface                               |
+| --------------- | ---------------------------------------- | --------------------------------------- |
+| Purpose         | Partial abstraction                      | Full abstraction                        |
+| Methods         | Can have implemented + abstract methods  | Only method declarations                |
+| Properties      | Can have variables with values           | Only declarations (no values)           |
+| Inheritance     | Class can extend only one abstract class | Class can implement multiple interfaces |
+| Keywords        | `extends`                                | `implements`                            |
+| Object Creation | Cannot create object                     | Cannot create object                    |
+| Use Case        | When common logic is needed              | When only rules/structure needed        |
+
+
+Classroom 2:
+
+Create an interface Payment with payment method
+pay(amount: number): void
+create 3 classes with UPI,CreditCard and NetBanking
+each class should implement payment method and provide its own implementation
+
+Wrapper Method: 
+---------------
+
+A wrapper method is a method that encapsulates an existing method or multiple operations and may 
+add additional logic, making the functionality reusable and easier to maintain.
+
+Example:
+
+Suppose you repeatedly use:
+
+await page.getByRole("button", { name: "Login" }).click();
+
+
+
+We can create a wrapper method:
+
+async function clickLogin(page: Page) {
+    console.log("Clicking Login button");
+    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole(selctor.role,{name:'Login'})
+    
+}
+
+
+
+Now we can simply use:
+await clickLogin(page);
+
+Benefits:
+
+- Reusability
+- Maintainability
+- Reduces duplicate code
+- Centralizes common actions
+- Easier to update locators
+
+
+Abstract Wrapper Class:
+-----------------------
+
+Instead of creating individual wrapper functions, we can create an abstract wrapper class 
+containing reusable Playwright methods.
+
+Example:
+import { Page, Locator } from "@playwright/test";
+
+export abstract class PWWrapper {
+
+    constructor(protected page: Page) {}
+
+    async click(locator: Locator) {
+        await locator.click();
+    }
+
+    async fill(locator: Locator, data: string) {
+        await locator.fill(data);
+    }
+
+    async getText(locator: Locator) {
+        return await locator.innerText();
+    }
+}
+
+A Page Object can extend this wrapper:
+
+export class LoginPage extends PWWrapper {
+
+    private username = this.page.getByLabel("Username");
+    private password = this.page.getByLabel("Password");
+    private loginButton = this.page.getByRole("button", { name: "Login" });
+
+    async login(user: string, pwd: string) {
+        await this.fill(this.username, user);
+        await this.fill(this.password, pwd);
+        await this.click(this.loginButton);
+    }
+}
+
+Flow:
+-----
+
+Page Object
+     ↓
+extends
+     ↓
+Abstract Wrapper Class
+     ↓
+Reusable Methods
+     ↓
+click()
+fill()
+getText()
+
